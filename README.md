@@ -1,4 +1,4 @@
-# Muse Multi Akun (v0.9.1)
+# Muse Multi Akun (v0.9.2)
 
 Satu aplikasi Windows untuk membuka **banyak akun Muse (muse.ai)** sekaligus —
 tiap akun login sendiri-sendiri dan tidak saling menimpa — plus **grup antar akun**

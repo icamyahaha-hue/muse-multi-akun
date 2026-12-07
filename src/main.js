@@ -232,6 +232,21 @@ async function askAccount(account, groupId, promptText, isBrain, control) {
     pushReplyStatus(account.id, groupId, 'failed');
     return { account, ok: false, reply: null };
   }
+  // Pastikan prompt benar-benar terkirim (muncul sebagai gelembung) sebelum
+  // menunggu balasan — kalau tidak muncul dalam 6 detik, jangan gantung
+  // 3 menit di status "menunggu".
+  const marker = promptText.replace(/\s+/g, ' ').trim().slice(0, 40);
+  let promptSeen = false;
+  for (let i = 0; i < 3; i++) {
+    await sleep(2000);
+    if (win.isDestroyed()) break;
+    const t = await pageText(win);
+    if (t.includes(marker)) { promptSeen = true; break; }
+  }
+  if (!promptSeen) {
+    pushReplyStatus(account.id, groupId, 'failed');
+    return { account, ok: false, reply: null };
+  }
   pushReplyStatus(account.id, groupId, 'waiting');
   // Tunggu balasan: teks bertumbuh dari baseline, lalu berhenti berubah
   // selama 2x pemeriksaan (interval 3 detik) = balasan selesai. Batas 3 menit.

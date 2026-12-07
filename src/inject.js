@@ -4,31 +4,76 @@
 // halamannya, fungsi-fungsi ini mungkin perlu disesuaikan.
 
 // Kirim prompt ke kolom chat lalu klik tombol kirim.
+//
+// Pelajaran dari tes v0.9.1: pesan bisa sudah TERKETIK tapi tidak TERKIRIM
+// — teksnya kelihatan di kolom, tapi tombol kirim tidak merespons. Itu
+// terjadi bila state internal aplikasi tidak ikut ter-update oleh pengetikan
+// programatik (kolom terisi di DOM, tapi aplikasi menganggapnya kosong,
+// jadi tombol kirim tetap nonaktif). Karena itu skrip ini:
+//  1) mengetik dengan InputEvent (bukan Event biasa) supaya state ikut,
+//  2) memeriksa tombol kirim aktif/tidak, mengetik ulang pemicu bila perlu,
+//  3) mencoba 3 cara kirim (klik tombol, submit form, Enter),
+//  4) menganggap berhasil hanya bila kolom kosong lagi ATAU prompt sudah
+//     muncul sebagai gelembung di halaman — bukan sekadar "tombol diklik".
 function buildSendScript(text) {
   const t = JSON.stringify(text);
+  const marker = JSON.stringify(text.replace(/\s+/g, ' ').trim().slice(0, 40));
   return `(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const marker = ${marker};
+    const result = { ok: false, via: null, buttonFound: false, buttonDisabled: false, typed: 0 };
+    const composerText = () => (el.value !== undefined ? el.value : (el.innerText || ''));
+    const sent = () => composerText() === '' || document.body.innerText.includes(marker);
     let el = document.querySelector('textarea');
     if (!el) el = document.querySelector('[contenteditable="true"]');
-    if (!el) return { ok: false, error: 'Kolom chat tidak ditemukan — pastikan halaman chat Muse sudah terbuka penuh.' };
-    el.focus();
-    if (el.tagName === 'TEXTAREA') {
-      const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
-      setter.call(el, ${t});
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-    } else {
-      document.execCommand('selectAll', false, null);
-      document.execCommand('insertText', false, ${t});
+    if (!el) return { ...result, error: 'Kolom chat tidak ditemukan — pastikan halaman chat Muse sudah terbuka penuh.' };
+    const typeText = () => {
+      el.focus();
+      if (el.tagName === 'TEXTAREA') {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+        setter.call(el, ${t});
+        el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: ${t} }));
+      } else {
+        document.execCommand('selectAll', false, null);
+        document.execCommand('insertText', false, ${t});
+        el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+      }
+    };
+    typeText();
+    await sleep(900);
+    result.typed = composerText().length;
+    const findSendBtn = () => {
+      const buttons = Array.from(document.querySelectorAll('button'));
+      let btn = buttons.find((b) => /send|kirim/i.test(b.getAttribute('aria-label') || ''));
+      if (!btn) btn = buttons.find((b) => b.type === 'submit');
+      return btn || null;
+    };
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const btn = findSendBtn();
+      if (btn) {
+        result.buttonFound = true;
+        result.buttonDisabled = !!btn.disabled;
+        if (!btn.disabled) {
+          btn.click();
+          await sleep(1200);
+          if (sent()) { result.ok = true; result.via = 'tombol'; return result; }
+        }
+      }
+      if (attempt === 0) { typeText(); await sleep(500); }
+      const form = el.closest('form');
+      if (form) {
+        try { form.requestSubmit(); } catch (_) { try { form.submit(); } catch (_) {} }
+        await sleep(1200);
+        if (sent()) { result.ok = true; result.via = 'form'; return result; }
+      }
+      el.focus();
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+      el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
+      await sleep(1200);
+      if (sent()) { result.ok = true; result.via = 'enter'; return result; }
     }
-    await sleep(700);
-    const buttons = Array.from(document.querySelectorAll('button'));
-    let btn = buttons.find((b) => /send|kirim/i.test(b.getAttribute('aria-label') || ''));
-    if (!btn) btn = buttons.find((b) => b.type === 'submit' && !b.disabled);
-    if (btn && !btn.disabled) { btn.click(); return { ok: true, via: 'tombol' }; }
-    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
-    el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
-    return { ok: true, via: 'enter' };
+    result.error = 'Pesan sudah terketik tapi tombol kirim tidak merespons (tombol ' + (result.buttonFound ? (result.buttonDisabled ? 'nonaktif' : 'ditemukan tapi tidak mengirim') : 'tidak ditemukan') + ').';
+    return result;
   })()`;
 }
 
