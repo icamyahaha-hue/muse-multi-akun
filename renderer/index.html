@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+<title>Muse Multi Akun</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Muse Multi Akun</h1>
+    <p class="sub">Banyak akun Muse, satu aplikasi. Login terpisah per akun, plus grup antar akun.</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Akun</h2>
+        <div class="theme-row">
+          <select id="theme-select" title="Tema tampilan">
+            <option value="dark">Tema: Gelap</option>
+            <option value="light">Tema: Terang</option>
+          </select>
+          <select id="accent-select" title="Warna aksen">
+            <option value="#F5B700">Aksen: Saffron</option>
+            <option value="#52C41A">Aksen: Hijau</option>
+            <option value="#4C9AFF">Aksen: Biru</option>
+            <option value="#B37FEB">Aksen: Ungu</option>
+            <option value="#FF7A93">Aksen: Merah muda</option>
+          </select>
+        </div>
+        <form id="add-account-form">
+          <input id="new-account-name" type="text" placeholder="Nama akun, mis. Utama" maxlength="40" />
+          <button type="submit">+ Tambah akun</button>
+        </form>
+      </div>
+      <div id="account-list" class="cards"></div>
+      <p id="account-empty" class="empty">Belum ada akun. Tambah akun pertamamu, lalu login seperti biasa di jendela Muse yang terbuka.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Grup antar akun</h2>
+      </div>
+      <form id="group-form">
+        <input id="group-name" type="text" placeholder="Nama grup, mis. Tim Riset" maxlength="40" />
+        <select id="group-mode">
+          <option value="paralel">Paralel — semua menjawab pertanyaan yang sama</option>
+          <option value="review">Review — jawaban diulas (oleh Otak Utama bila ada)</option>
+        </select>
+        <select id="group-brain">
+          <option value="">Otak Utama: tidak ada</option>
+        </select>
+        <div id="group-members" class="members"></div>
+        <button type="submit">Simpan grup</button>
+      </form>
+      <div id="group-list"></div>
+
+      <div id="group-room" class="room hidden">
+        <div class="room-head">
+          <div>
+            <h3 id="room-title">Ruangan grup</h3>
+            <div id="room-members" class="room-members"></div>
+          </div>
+          <button id="room-stop" class="danger hidden" type="button">Berhenti</button>
+        </div>
+        <div id="room-replies"></div>
+        <div class="room-composer">
+          <textarea id="room-input" rows="2" placeholder="Tulis pesan untuk grup ini… (ketik @nama akun untuk menarget satu akun saja)"></textarea>
+          <div class="room-actions">
+            <button id="room-send">Kirim ke grup</button>
+            <span id="room-status" class="status"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Sesi login tiap akun tersimpan lokal di komputermu (partition Electron terpisah per akun). Tidak ada data yang dikirim ke mana pun selain ke muse.ai.</p>
+  </footer>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
